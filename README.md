@@ -32,7 +32,7 @@ Anders als bei den meisten Hafen-Demos gibt es hier **eine stetige Familie über
 - **🔮 Volle Vorschau (k=Perioden−1)**: kennt von Anfang an den ganzen Horizont = das exakte Optimum. **Kein separater Exakt-Algorithmus**: derselbe Löser, nur mit maximalem Fenster.
 
 **Min-Cost-Flow-Löser**: sukzessive kürzeste Wege via Dijkstra mit Potentialen (Johnson-Technik), unverändert aus `messreihe_ecr/ecr.py` übernommen. Eine erste SPFA/Warteschlangen-Bellman-Ford-
-Variante degenerierte auf dieser Kantenstruktur (viele negative Restkanten nach Augmentierungen) schon bei kleinen Instanzen zu unbrauchbarer Laufzeit – der wichtigste Fallstrick dieser Demo, siehe
+Variante degenerierte auf dieser Kantenstruktur (viele negative Residualkanten nach Augmentierungen) schon bei kleinen Instanzen zu unbrauchbarer Laufzeit – der wichtigste Fallstrick dieser Demo, siehe
 `ERGEBNIS.md`.
 
 ## Befunde (gemessen, keine Behauptungen)
@@ -45,7 +45,7 @@ Standardinstanz (5 Häfen, 10 Perioden, Geschwindigkeit 22, Volatilität 3, Notl
 | Wie schnell schließt sich die Lücke? | Bei k=4 (≈1,6× mittlere Vorlaufzeit) nur noch **+5,2 %** Aufschlag in der Standardinstanz | `test_preset_stories.py` |
 | Skaliert die nötige Vorschau mit der Vorlaufzeit oder mit T? | Mit der Vorlaufzeit: kurze Routen brauchen ab k≈3 kaum noch Vorschau (+8,3 % bei k=3), lange Routen erst ab k≈6 (+2,6 % bei k=6) – nie bei fast dem ganzen Horizont | `test_preset_stories.py` |
 | Ist mehr Vorschau je verschlechternd? | Nein: Monotonie über 25 Zufallsinstanzen ausnahmslos bestätigt, 0 Verletzungen | `test_rolling.py::test_monotonicity_more_lookahead_never_hurts` |
-| Reproduziert die volle Vorschau ab t=0 den einmaligen globalen Solve? | Ja, bitgleich über 45 Zufallsinstanzen (3 Hafenzahlen × 15 Seeds) | `test_rolling.py::test_full_lookahead_from_start_matches_single_global_solve` |
+| Reproduziert die volle Vorschau ab t=0 den einmaligen globalen Solve? | Ja, bitgleich über 45 Zufallsinstanzen (3 Hafenzahlen × 15 Zufalls-Seeds) | `test_rolling.py::test_full_lookahead_from_start_matches_single_global_solve` |
 | Ist Kausalität hart? | Ja: Überschuss vor Bedarf kostet nur Transport (110 in der Handinstanz); Überschuss nach Bedarf erzwingt die volle Notleasing-Strafe (1000) – keine Vorschau kann das reparieren | `test_flow.py`, `test_rolling.py::test_unreachable_demand_forces_full_penalty_regardless_of_lookahead` |
 | Wie schnell löst ein einzelnes Fenster? | Standardgröße wenige Millisekunden; größte Instanz (8 Häfen × 14 Perioden) rund 25–30 ms (siehe Befunde/Korrekturen unten) | manuell gemessen, AP 0 |
 
@@ -66,7 +66,7 @@ Standardinstanz (5 Häfen, 10 Perioden, Geschwindigkeit 22, Volatilität 3, Notl
 
 ## Ehrliche Grenzen
 
-- Die Vorschau ist **perfekt** innerhalb des Fensters (kein Prognosefehler) – das misst den **Wert von Information**, nicht Robustheit gegen Prognoseunschärfe. Die Referenz k=0 ist keine sinnvolle reaktive Regel (sie lagert und verteilt nichts um); die Aufschläge gegen k=0 messen den Gewinn gegenüber gar keiner Planung, nicht gegenüber einer vernünftigen reaktiven Regel.
+- Die Vorschau ist **perfekt** innerhalb des Fensters (kein Prognosefehler) – das misst den **Wert von Information**, nicht Robustheit gegen Prognosefehler. Die Referenz k=0 ist keine sinnvolle reaktive Regel (sie lagert und verteilt nichts um); die Aufschläge gegen k=0 messen den Gewinn gegenüber gar keiner Planung, nicht gegenüber einer vernünftigen reaktiven Regel.
 - **Kein struktureller Dauerüberschuss/-mangel** (Summe 0 je Instanz); echte globale Ungleichgewichte (z. B. ein starkes Export-Import-Ungleichgewicht einer Region) sind nicht modelliert.
 - **Transport- und Lagerkapazität sind unbegrenzt** (kein Wettbewerb mit bezahlter Fracht um Schiffsraum, keine Yard-Grenze).
 - **Vorlaufzeiten sind deterministisch** (keine Fahrzeitschwankung).
@@ -93,8 +93,8 @@ Standardinstanz (5 Häfen, 10 Perioden, Geschwindigkeit 22, Volatilität 3, Notl
 - **End-to-End** (`test_app.py`, AppTest): Skelett und Footer, jedes Preset, Permalink mit berechneter Grenze, alle Regler an Min und Max, die bedingte Meldung in allen drei Zuständen, Urteil in
   allen Zuständen, Vergleichstabelle, PDF, Texte.
 
-Zusätzlich ein Fehler-Einbau-Test (`tools/mutation_check.py`, 40 Mutanten über `lcr_flow`, `lcr_scenario`, `lcr_rolling`, `lcr_evaluation`, `lcr_presets`, `lcr_stories`): **34 gefunden, 6 überlebt,
-0 Fehler in der Mutantenliste.** Alle sechs Überlebenden sind gleichwertig (kein sichtbarer Unterschied im Verhalten):
+Zusätzlich ein Mutationstest (`tools/mutation_check.py`, 40 Mutanten über `lcr_flow`, `lcr_scenario`, `lcr_rolling`, `lcr_evaluation`, `lcr_presets`, `lcr_stories`): **34 gefunden, 6 überlebt,
+0 Fehler in der Mutantenliste.** Alle sechs Überlebenden sind äquivalente Mutanten (kein sichtbarer Unterschied im Verhalten):
 
 - Zwei betreffen Knoten mit Netto-Einspeisung genau 0 (`value > 0` → `>=`, `elif value < 0` → `<=`): der dabei zusätzlich eingefügte Graph-Kante hat Kapazität 0 und trägt nie Fluss.
 - Eine betrifft die Dijkstra-Tie-Break-Regel (`nd < dist[to]` → `<=`): ändert bei gleicher Distanz höchstens, welcher von mehreren gleich teuren Wegen gewählt wird, nie die Kosten.
@@ -119,12 +119,12 @@ Zusätzlich ein Fehler-Einbau-Test (`tools/mutation_check.py`, 40 Mutanten über
 | `lcr_pdf_export.py` | PDF-Export (`fpdf2`, Sonderzeichen-Bereinigung) | Muster `rfr_pdf_export.py` |
 | `lcr_stories.py` | Abnahmekriterien der Presets | Muster `rfr_stories.py` |
 | `tools/tune_presets.py`, `tools/PRESET_SWEEP.md` | Preset-Abstimmung und ihr Bericht | neu |
-| `tools/mutation_check.py` | Fehler-Einbau-Test | neu |
+| `tools/mutation_check.py` | Mutationstest | neu |
 | `tests/` | siehe oben | neu |
 
 ## Bewusst nicht umgesetzt (mögliche Erweiterungen)
 
-- **Prognoseunschärfe im Vorschau-Fenster** (Rauschen auf die im Fenster sichtbaren Werte statt perfekter Sicht).
+- **Prognosefehler im Vorschau-Fenster** (Rauschen auf die im Fenster sichtbaren Werte statt perfekter Sicht).
 - **Struktureller Dauerüberschuss/-mangel** als eigener Regler (feste globale Schieflage statt Summe 0 je Instanz).
 - **Kapazitätsgrenzen** auf Transportkanten (Schiffsraum) oder Häfen (Yard).
 - **Vorlaufzeit-Schwankung** statt deterministischer Vorlaufzeit.
@@ -148,7 +148,7 @@ pip install -r requirements-dev.txt
 streamlit run app.py
 ```
 
-Tests: `python -m pytest tests/ -v`. Preset-Abstimmung: `python tools/tune_presets.py population|seeds`. Fehler-Einbau: `python tools/mutation_check.py`.
+Tests: `python -m pytest tests/ -v`. Preset-Abstimmung: `python tools/tune_presets.py population|seeds`. Mutationstest: `python tools/mutation_check.py`.
 
 ---
 

@@ -152,7 +152,7 @@ def generate_lcr_pdf(p, seed, inst, outcomes, diag, k_star, sample=None, costs=N
     for text in [
         "Zeit-Raum-Netz aus Häfen und Perioden; Haltekanten (Lagerkosten je Periode), Transportkanten (distanzabhängige Kosten, Vorlaufzeit = Distanz/Geschwindigkeit) und eine "
         "Fehlmengen-/Notleasing-Kante statt harter Bilanzpflicht - dadurch immer lösbar.",
-        "Die Vorschau ist innerhalb des Fensters perfekt (kein Prognosefehler): das misst den Wert von Information, nicht Robustheit gegen Prognoseunschärfe.",
+        "Die Vorschau ist innerhalb des Fensters perfekt (kein Prognosefehler): das misst den Wert von Information, nicht Robustheit gegen Prognosefehler.",
         "Kein struktureller Dauerüberschuss/-mangel (Summe 0 je Instanz); Transport- und Lagerkapazität unbegrenzt; Vorlaufzeiten deterministisch.",
         "Min-Cost-Flow mit Dijkstra und Potentialen (Johnson-Technik); dieselbe Rechnung für alle drei Ausprägungen, nur mit unterschiedlichem Vorschau-Fenster.",
         "Alle Zahlen sind Größenordnungen aus einem vereinfachten Modell, keine Messung an echten Reedereidaten.",

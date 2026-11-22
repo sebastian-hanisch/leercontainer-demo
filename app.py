@@ -230,7 +230,7 @@ Planungshorizont. Empirisch geprüft (siehe Kurve oben), nicht bewiesen - der Re
 
 **Grenzen dieses Modells** (bewusst so gewählt, damit die Aussage ehrlich bleibt):
 
-- Die Vorschau ist **perfekt** innerhalb des Fensters (kein Prognosefehler) - das misst den **Wert von Information**, nicht Robustheit gegen Prognoseunschärfe. Die Referenz k=0 ist keine sinnvolle reaktive Regel (sie lagert und verteilt nichts um); die Aufschläge gegen k=0 messen den Gewinn gegenüber gar keiner Planung, nicht gegenüber einer vernünftigen reaktiven Regel.
+- Die Vorschau ist **perfekt** innerhalb des Fensters (kein Prognosefehler) - das misst den **Wert von Information**, nicht Robustheit gegen Prognosefehler. Die Referenz k=0 ist keine sinnvolle reaktive Regel (sie lagert und verteilt nichts um); die Aufschläge gegen k=0 messen den Gewinn gegenüber gar keiner Planung, nicht gegenüber einer vernünftigen reaktiven Regel.
 - **Kein struktureller Dauerüberschuss/-mangel** (Summe 0 je Instanz); echte globale Ungleichgewichte (z. B. ein starkes Export-Import-Ungleichgewicht einer Region) sind nicht modelliert.
 - **Transport- und Lagerkapazität sind unbegrenzt** (kein Wettbewerb mit bezahlter Fracht um Schiffsraum, keine Yard-Grenze).
 - **Vorlaufzeiten sind deterministisch** (keine Fahrzeitschwankung).
@@ -273,7 +273,7 @@ Kapazitätsgrenze - das Min-Cost-Flow-Problem ist damit immer lösbar.
 $t+1$. Für $k = T-1$ ab $t=0$ reproduziert das exakt den einmaligen globalen Solve (geprüft, siehe `tests/test_rolling.py`).
 
 **Löser.** Sukzessive kürzeste (erweiternde) Wege via Dijkstra mit Potentialen (Johnson-Technik): das Ausgangsnetz hat nur nichtnegative Kosten, die Potentiale starten bei 0 und bleiben danach
-nichtnegativ, Dijkstra bleibt also korrekt anwendbar. Eine SPFA/Warteschlangen-Bellman-Ford-Variante entartet auf dieser Kantenstruktur (viele negative Restkanten nach Augmentierungen) schon bei
+nichtnegativ, Dijkstra bleibt also korrekt anwendbar. Eine SPFA/Warteschlangen-Bellman-Ford-Variante entartet auf dieser Kantenstruktur (viele negative Residualkanten nach Augmentierungen) schon bei
 kleinen Instanzen zu unbrauchbarer Laufzeit.
 
 **Faustregel.** $k^\ast = \min(T-1, \max(0, \mathrm{round}(1{,}6 \cdot \overline{\mathrm{lead}})))$ mit der mittleren Vorlaufzeit $\overline{\mathrm{lead}}$ über alle geordneten Hafenpaare.
