@@ -35,7 +35,7 @@ def lead_matrix(dist, speed):
 def make_instance(n_ports, n_periods, seed, sigma=C.SIGMA_DEFAULT, speed=C.SPEED_DEFAULT, sigma_bias=C.SIGMA_BIAS):
     """b[hafen][t]: Nettoaufkommen (positiv = freiwerdende Leercontainer, negativ = Bedarf). Jeder
     Hafen bekommt eine feste Import-/Export-Neigung (bias), je Periode + Rauschen (Stärke = sigma);
-    am Ende auf Summe 0 zentriert (kein globaler Ueberschuss/Mangel über den Horizont - siehe die
+    am Ende auf Mittelwert 0 zentriert und gerundet, Summe also nur ungefähr 0 (kein globaler Ueberschuss/Mangel über den Horizont - siehe die
     Annahmen in Abschnitt 2 des Detailplans)."""
     if n_ports < 3:
         raise ValueError("Mindestens 3 Häfen nötig.")

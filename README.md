@@ -13,12 +13,12 @@ zwischen den Repos.
 ## Warum dieses Problem
 
 Reine Reaktion (k=0: nichts lagern oder umverteilen, jeder Bedarf geht ins Notleasing) ist in der Standardinstanz massiv teurer als das Optimum – kein Grenzfall, robust über fünf unabhängige Messreihen (Vorlaufzeit,
-Volatilität, Notleasing-Preis, Hafenzahl, siehe `seefracht-planung/messreihe_ecr/ERGEBNIS.md`). Aber die Lücke schließt sich schnell: schon bei einer Vorschau von etwa der 1,5- bis 2-fachen
-mittleren Vorlaufzeit liegt der Rest-Abstand unter 5 %, **nicht erst bei voller Horizontsicht**. Der Aufhänger ist deshalb **wie weit** vorausschauen, nicht **ob**.
+Volatilität, Notleasing-Preis, Hafenzahl, siehe `seefracht-planung/messreihe_ecr/ERGEBNIS.md`). Die Lücke schließt sich aber lange vor der vollen Horizontsicht: in der Standardinstanz
+liegt der Aufschlag bei k=4 (rund das 1,8-Fache der mittleren Vorlaufzeit von 2,3 Perioden) bei +5,2 %, die volle Sicht wäre erst k=9 (Mittel über 40 Instanzen). Der Aufhänger ist deshalb **wie weit** vorausschauen, nicht **ob**.
 
 ## Modell
 
-Zeit-Raum-Netz aus *P* Häfen × *T* Perioden. Jeder Hafen hat eine Netto-Einspeisung je Periode (positiv = freiwerdende Leercontainer, negativ = Bedarf), über den Horizont auf Summe 0 zentriert.
+Zeit-Raum-Netz aus *P* Häfen × *T* Perioden. Jeder Hafen hat eine Netto-Einspeisung je Periode (positiv = freiwerdende Leercontainer, negativ = Bedarf), auf Mittelwert 0 zentriert und dann auf ganze Container gerundet (die Summe über den Horizont ist deshalb nur ungefähr 0).
 Haltekanten (ein Hafen zur nächsten Periode) kosten wenig; Transportkanten (ein Hafen zu einem anderen) kosten distanzabhängig und brauchen eine Vorlaufzeit = Distanz/Geschwindigkeit (auf ganze
 Perioden gerundet, mindestens 1 Periode) – nichts fließt rückwärts in der Zeit. Eine Notleasing-Kante ersetzt eine harte Bilanzpflicht: unbefriedigter Bedarf löst eine feste Strafe je Container aus, realistisch
 als kurzfristiges Zumieten/Chartern gedeutet – das Modell ist dadurch immer lösbar. Formal im Expander „📐 Mathematische Formulierung“ der App.
@@ -42,9 +42,9 @@ Standardinstanz (5 Häfen, 10 Perioden, Geschwindigkeit 22, Volatilität 3, Notl
 | Frage | Befund | Test |
 |---|---|---|
 | Wie teuer ist k=0 (gar keine Vorausplanung)? | k=0 kostet **+156 %** gegenüber dem Optimum in der Standardinstanz (Population 40 Instanzen); über die vier Presets mit einem k=0-Kriterium zwischen +156 % und +234 % | `test_preset_stories.py`, `test_evaluation.py` |
-| Wie schnell schließt sich die Lücke? | Bei k=4 (≈1,6× mittlere Vorlaufzeit) nur noch **+5,2 %** Aufschlag in der Standardinstanz | `test_preset_stories.py` |
-| Skaliert die nötige Vorschau mit der Vorlaufzeit oder mit T? | Mit der Vorlaufzeit: kurze Routen brauchen ab k≈3 kaum noch Vorschau (+8,3 % bei k=3), lange Routen erst ab k≈6 (+2,6 % bei k=6) – nie bei fast dem ganzen Horizont | `test_preset_stories.py` |
-| Ist mehr Vorschau je verschlechternd? | Nein: Monotonie über 25 Zufallsinstanzen ausnahmslos bestätigt, 0 Verletzungen | `test_rolling.py::test_monotonicity_more_lookahead_never_hurts` |
+| Wie schnell schließt sich die Lücke? | Bei k=4 (Faustregel: 1,6 × mittlere Vorlaufzeit von 2,3, gerundet) nur noch **+5,2 %** Aufschlag in der Standardinstanz | `test_preset_stories.py` |
+| Hängt die nötige Vorschau an der Vorlaufzeit oder an T? | An beidem. Vorlaufzeit: bei gleichem k=3 liegt der Aufschlag auf kurzen Routen bei +8,3 %, auf langen bei +28,9 % (lange Route bei k=6: +2,6 %). Perioden (Standardfall): für unter 5 % Aufschlag braucht es bei T = 6 bis 14 ein k zwischen 3 und 6, nicht gleichmäßig steigend (T = 6: 3, T = 10: 5, T = 11: 6, T = 13: 4, T = 14: 6) | `test_preset_stories.py`, `test_evaluation.py::test_needed_lookahead_by_horizon` |
+| Ist mehr Vorschau je verschlechternd? | Ja, das kommt vor. In den 25 Zufallsinstanzen des Monotonie-Tests nie. Gegenbeispiel (in der App einstellbar): 5 Häfen, 7 Perioden, Geschwindigkeit 30, Volatilität 4, Notleasing 650, Seed 272: k=4 kostet 10.234, k=5 10.257, die volle Vorschau 10.234 | `test_rolling.py::test_monotonicity_more_lookahead_never_hurts`, `test_rolling.py::test_more_lookahead_can_cost_more` |
 | Reproduziert die volle Vorschau ab t=0 den einmaligen globalen Solve? | Ja, bitgleich über 45 Zufallsinstanzen (3 Hafenzahlen × 15 Zufalls-Seeds) | `test_rolling.py::test_full_lookahead_from_start_matches_single_global_solve` |
 | Ist Kausalität hart? | Ja: Überschuss vor Bedarf kostet nur Transport (110 in der Handinstanz); Überschuss nach Bedarf erzwingt die volle Notleasing-Strafe (1000) – keine Vorschau kann das reparieren | `test_flow.py`, `test_rolling.py::test_unreachable_demand_forces_full_penalty_regardless_of_lookahead` |
 | Wie schnell löst ein einzelnes Fenster? | Standardgröße wenige Millisekunden; größte Instanz (8 Häfen × 14 Perioden) rund 25–30 ms (siehe Befunde/Korrekturen unten) | manuell gemessen, AP 0 |
@@ -67,7 +67,7 @@ Standardinstanz (5 Häfen, 10 Perioden, Geschwindigkeit 22, Volatilität 3, Notl
 ## Ehrliche Grenzen
 
 - Die Vorschau ist **perfekt** innerhalb des Fensters (kein Prognosefehler) – das misst den **Wert von Information**, nicht Robustheit gegen Prognosefehler. Die Referenz k=0 ist keine sinnvolle reaktive Regel (sie lagert und verteilt nichts um); die Aufschläge gegen k=0 messen den Gewinn gegenüber gar keiner Planung, nicht gegenüber einer vernünftigen reaktiven Regel.
-- **Kein struktureller Dauerüberschuss/-mangel** (Summe 0 je Instanz); echte globale Ungleichgewichte (z. B. ein starkes Export-Import-Ungleichgewicht einer Region) sind nicht modelliert.
+- **Kein struktureller Dauerüberschuss/-mangel** (Summe je Instanz ungefähr 0); echte globale Ungleichgewichte (z. B. ein starkes Export-Import-Ungleichgewicht einer Region) sind nicht modelliert.
 - **Transport- und Lagerkapazität sind unbegrenzt** (kein Wettbewerb mit bezahlter Fracht um Schiffsraum, keine Yard-Grenze).
 - **Vorlaufzeiten sind deterministisch** (keine Fahrzeitschwankung).
 - Kostenparameter (Haltekosten, Transportrate, Notleasing-Strafe) sind illustrativ, nicht an echten Frachtraten kalibriert.
@@ -76,11 +76,11 @@ Standardinstanz (5 Häfen, 10 Perioden, Geschwindigkeit 22, Volatilität 3, Notl
 
 ## Tests
 
-`python -m pytest tests/ -v` – 239 Tests, rund 3 Minuten. Zusammensetzung:
+`python -m pytest tests/ -v` – 241 Tests, rund 3 Minuten. Zusammensetzung:
 
 - **Szenario** (`test_scenario.py`): Häfen, Distanzen, Vorlaufzeit-Matrix, Netto-Einspeisung (Determinismus, Summe nahe 0), Fehlerfälle (zu wenige Häfen/Perioden).
 - **Min-Cost-Flow** (`test_flow.py`): Handinstanzen aus `messreihe_ecr/check.py` (Kausalität – Überschuss vor/nach Bedarf), Flusserhaltung, k=0 ohne jede Kante.
-- **Rollierender Horizont** (`test_rolling.py`): volle Vorschau ab t=0 = einmaliger globaler Solve (45 Instanzen), Monotonie über k (25 Instanzen), Randfälle (kein Bedarf, unerreichbarer Bedarf,
+- **Rollierender Horizont** (`test_rolling.py`): volle Vorschau ab t=0 = einmaliger globaler Solve (45 Instanzen), Monotonie über k (25 Instanzen) samt Gegenbeispiel, Randfälle (kein Bedarf, unerreichbarer Bedarf,
   minimale Hafenzahl, eine Periode), aufgezeichnete Schritte gegen die Aggregatwerte.
 - **Auswertung** (`test_evaluation.py`): Kosten-über-k-Kurve gegen Direktrechnung, Monotonie, Verhältnis-der-Mittelwerte-Methode an einem Kontrastbeispiel, Urteil in drei Zuständen und genau an
   der Schwelle, Faustregel k*, Diagnose in drei Zuständen.
@@ -125,7 +125,7 @@ Zusätzlich ein Mutationstest (`tools/mutation_check.py`, 40 Mutanten über `lcr
 ## Bewusst nicht umgesetzt (mögliche Erweiterungen)
 
 - **Prognosefehler im Vorschau-Fenster** (Rauschen auf die im Fenster sichtbaren Werte statt perfekter Sicht).
-- **Struktureller Dauerüberschuss/-mangel** als eigener Regler (feste globale Schieflage statt Summe 0 je Instanz).
+- **Struktureller Dauerüberschuss/-mangel** als eigener Regler (feste globale Schieflage statt einer Summe von ungefähr 0 je Instanz).
 - **Kapazitätsgrenzen** auf Transportkanten (Schiffsraum) oder Häfen (Yard).
 - **Vorlaufzeit-Schwankung** statt deterministischer Vorlaufzeit.
 - **Vergleich gegen eine einfache Faustregel-Heuristik** (z. B. „nächstgelegener Überschusshafen zuerst“) statt nur gegen sich selbst mit kürzerem Fenster.
@@ -137,8 +137,8 @@ Verschiedene Themen im Portfolio teilen (fast) dasselbe Modell. Vor einer neuen 
 Modell vergleichen, nicht die Kulisse (Stand 2026-09-23):
 
 - **Rückladungen finden / Leerfahrten im Straßengüterverkehr reduzieren** ist derselbe Bestandsausgleich im Zeit-Raum-Netz
-  mit Lkw statt Containern (Min-Cost-Flow, Vorschau-Fenster). Als Dopplung verworfen. Ob der Befund "Vorschau von etwa dem
-  1,5- bis 2-Fachen der Vorlaufzeit genügt" dort ebenfalls gilt, ist eine Vermutung, nicht gemessen. Ein VRP mit
+  mit Lkw statt Containern (Min-Cost-Flow, Vorschau-Fenster). Als Dopplung verworfen. Ob der Befund dieser Demo
+  (Standardfall: mit k=4 noch 5,2 % Aufschlag bei einer mittleren Vorlaufzeit von 2,3 Perioden) dort ähnlich ausfällt, ist nicht gemessen. Ein VRP mit
   Rückladungen (Backhauls) auf Tourenebene wäre ein Routing-Modell, kein Fluss.
 
 ## Lokal ausführen

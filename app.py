@@ -57,7 +57,7 @@ Expander "📐 Mathematische Formulierung".
 with st.expander("💬 In einfachen Worten"):
     st.markdown(
         """
-Nach dem Löschen der Ladung ist ein Container leer. In manchen Häfen sammeln sich leere Container, in anderen fehlen sie für die nächste Ladung. Eine Reederei muss sie umverteilen, aber jede Fahrt dauert und wirkt erst bei der Ankunft. Die Demo fragt, wie weit die Planerin in die Zukunft sehen muss. Das **Vorschau-Fenster** gibt an, wie viele Zeitabschnitte sie überblickt. Wer nur den laufenden Abschnitt kennt, kann nichts rechtzeitig losschicken und mietet fehlende Container in der Not an. Eine Vorschau, die etwas länger ist als die durchschnittliche Fahrt, bringt die Kosten schon nah ans Optimum. Es ist ein stark vereinfachtes Modell mit erfundenen Kosten und genauer Sicht innerhalb des Fensters.
+Nach dem Löschen der Ladung ist ein Container leer. In manchen Häfen sammeln sich leere Container, in anderen fehlen sie für die nächste Ladung. Eine Reederei muss sie umverteilen, aber jede Fahrt dauert und wirkt erst bei der Ankunft. Die Demo fragt, wie weit die Planerin in die Zukunft sehen muss. Das **Vorschau-Fenster** gibt an, wie viele Zeitabschnitte sie überblickt. Wer nur den laufenden Abschnitt kennt, kann nichts rechtzeitig losschicken und mietet fehlende Container in der Not an. Im Standardfall der Demo lag der Aufschlag gegenüber dem Optimum mit vier Zeitabschnitten Vorschau, knapp zwei durchschnittlichen Fahrtzeiten, nur noch bei rund 5 %. Es ist ein stark vereinfachtes Modell mit erfundenen Kosten und genauer Sicht innerhalb des Fensters.
 
 [Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/leercontainer-erklaert.html)
         """
@@ -67,10 +67,10 @@ Nach dem Löschen der Ladung ist ein Container leer. In manchen Häfen sammeln s
 st.caption("🎯 Schnellstart – ein Beispielszenario laden:")
 PRESET_HELP = {
     "Standard": "Der Grundfall: rein reaktiv kostet massiv mehr, eine moderate Vorschau schließt fast die ganze Lücke.",
-    "Kurze Route": "Kurzstrecken-Verkehre (z. B. Intra-Asien): schon wenig Vorschau reicht.",
-    "Lange Route": "Lange Vorlaufzeiten (z. B. Transpazifik-ähnlich): dieselbe Vorschau reicht hier bei Weitem nicht.",
-    "Unruhiges Aufkommen": "Starke Schwankungen im Aufkommen erhöhen die absoluten Kosten deutlich, ändern aber die Kurvenform kaum.",
-    "Teures Notleasing": "Je teurer die Nothilfe (kurzfristiges Chartern), desto überproportional teurer wird Blindheit.",
+    "Kurze Route": "Kurzstrecken-Verkehre (z. B. Intra-Asien): bei k=3 im Mittel 8,3 % über dem Optimum.",
+    "Lange Route": "Lange Vorlaufzeiten (z. B. Transpazifik-ähnlich): bei k=3 im Mittel 28,9 % über dem Optimum.",
+    "Unruhiges Aufkommen": "Starke Schwankungen im Aufkommen: der Aufschlag bei k=4 steigt gegenüber dem Standardfall im Mittel von 5,2 auf 8,5 %.",
+    "Teures Notleasing": "Je teurer die Nothilfe (kurzfristiges Chartern), desto teurer wird Blindheit: k=0 liegt hier im Mittel 234 % über dem Optimum (Standardfall: 156 %).",
 }
 preset_names = list(C.PRESETS.keys())
 for row in (preset_names[:3], preset_names[3:]):
@@ -215,8 +215,8 @@ with st.expander("🔧 Wie wir das erreichen – Vorschau im Vergleich"):
 with st.expander("Wie funktioniert diese Demo?"):
     st.markdown(
         """
-**Das Netz.** Ein Zeit-Raum-Netz aus Häfen × Perioden. Jeder Hafen hat eine Netto-Einspeisung je Periode (positiv = freiwerdende Leercontainer, negativ = Bedarf), über den Horizont auf Summe 0
-zentriert (kein globaler Dauerüberschuss/-mangel). Haltekanten (ein Hafen zur nächsten Periode) kosten wenig, Transportkanten (ein Hafen zu einem anderen) kosten distanzabhängig und brauchen eine
+**Das Netz.** Ein Zeit-Raum-Netz aus Häfen × Perioden. Jeder Hafen hat eine Netto-Einspeisung je Periode (positiv = freiwerdende Leercontainer, negativ = Bedarf), auf Mittelwert 0 zentriert
+und auf ganze Container gerundet (über den Horizont also nur ungefähr Summe 0, kein globaler Dauerüberschuss/-mangel). Haltekanten (ein Hafen zur nächsten Periode) kosten wenig, Transportkanten (ein Hafen zu einem anderen) kosten distanzabhängig und brauchen eine
 **Vorlaufzeit** = Distanz/Geschwindigkeit (auf ganze Perioden gerundet, mindestens 1 Periode) - nichts kann rückwärts in der Zeit fließen. Statt einer harten Bilanzpflicht gibt es eine **Notleasing-Kante**:
 unbefriedigter Bedarf löst eine feste Strafe je Container aus, realistisch gedeutet als kurzfristiges Zumieten/Chartern. Das macht das Modell immer lösbar, auch wenn ein Bedarf durch die
 Zeitstruktur real nicht mehr rechtzeitig erreichbar ist.
@@ -225,13 +225,14 @@ Zeitstruktur real nicht mehr rechtzeitig erreichbar ist.
 Entscheidungen, dann rollt die Planung einen Schritt weiter (rollierender Horizont). k=0 (rein reaktiv) erlaubt weder Lagern noch Umverteilen: jeder Bedarf zahlt die Notleasing-Strafe, jeder Überschuss geht verloren - das ist kein vernünftiges reaktives Verfahren, sondern die Nullreferenz; k=Perioden-1 kennt von Anfang an den ganzen
 Horizont - das ist bereits das exakte Optimum, **kein separater Exakt-Algorithmus nötig**: derselbe Löser, nur mit maximalem Fenster.
 
-**Faustregel k* ≈ 1,6 × mittlere Vorlaufzeit.** Die Vorlaufzeit ist die Zeit, die eine Transport-Entscheidung zum Wirken braucht; die nötige Vorschau skaliert mit ihr, nicht mit dem ganzen
-Planungshorizont. Empirisch geprüft (siehe Kurve oben), nicht bewiesen - der Regler bleibt frei einstellbar, die Faustregel ist nur eine Marke.
+**Faustregel k* ≈ 1,6 × mittlere Vorlaufzeit.** Die Vorlaufzeit ist die Zeit, die eine Transport-Entscheidung zum Wirken braucht; mit ihr wächst die nötige Vorschau (bei gleichem k=3 liegt der Aufschlag
+auf kurzen Routen im Mittel bei 8,3 %, auf langen bei 28,9 %). Auch die Periodenzahl spielt mit: für unter 5 % Aufschlag braucht der Standardfall bei 6 bis 14 Perioden eine Vorschau zwischen 3 und 6, nicht
+gleichmäßig steigend (6 Perioden: 3, 11 Perioden: 6, 13 Perioden: 4; Mittel über 40 Instanzen). Die Faustregel stammt aus Messungen an solchen Instanzen und ist nicht bewiesen - der Regler bleibt frei einstellbar, sie ist nur eine Marke.
 
 **Grenzen dieses Modells** (bewusst so gewählt, damit die Aussage ehrlich bleibt):
 
 - Die Vorschau ist **perfekt** innerhalb des Fensters (kein Prognosefehler) - das misst den **Wert von Information**, nicht Robustheit gegen Prognosefehler. Die Referenz k=0 ist keine sinnvolle reaktive Regel (sie lagert und verteilt nichts um); die Aufschläge gegen k=0 messen den Gewinn gegenüber gar keiner Planung, nicht gegenüber einer vernünftigen reaktiven Regel.
-- **Kein struktureller Dauerüberschuss/-mangel** (Summe 0 je Instanz); echte globale Ungleichgewichte (z. B. ein starkes Export-Import-Ungleichgewicht einer Region) sind nicht modelliert.
+- **Kein struktureller Dauerüberschuss/-mangel** (Summe je Instanz ungefähr 0); echte globale Ungleichgewichte (z. B. ein starkes Export-Import-Ungleichgewicht einer Region) sind nicht modelliert.
 - **Transport- und Lagerkapazität sind unbegrenzt** (kein Wettbewerb mit bezahlter Fracht um Schiffsraum, keine Yard-Grenze).
 - **Vorlaufzeiten sind deterministisch** (keine Fahrzeitschwankung).
 - Alle Zahlen sind **Größenordnungen aus einem vereinfachten Modell, keine Messung an echten Reedereidaten.**
@@ -261,7 +262,8 @@ with st.expander("📐 Mathematische Formulierung"):
     # erklaerseite:lesehilfe:end
     st.markdown(
         r"""
-**Zeit-Raum-Netz.** Knoten $(p, t)$ für Hafen $p \in \{1, \dots, P\}$, Periode $t \in \{0, \dots, T-1\}$; Netto-Einspeisung $b(p, t)$, über den Horizont zentriert auf $\sum_{p,t} b(p,t) = 0$.
+**Zeit-Raum-Netz.** Knoten $(p, t)$ für Hafen $p \in \{1, \dots, P\}$, Periode $t \in \{0, \dots, T-1\}$; Netto-Einspeisung $b(p, t)$, auf Mittelwert 0 zentriert und auf ganze Container gerundet,
+also $\sum_{p,t} b(p,t) \approx 0$.
 
 **Kanten.** Haltekante $(p, t) \to (p, t+1)$, Kosten $h$ je Einheit. Transportkante $(p, t) \to (q, t + \mathrm{lead}(p,q))$, Kosten $c \cdot \mathrm{dist}(p,q)$ je Einheit, mit
 $\mathrm{lead}(p,q) = \max(1, \mathrm{round}(\mathrm{dist}(p,q) / v))$ Perioden ($v$ = Geschwindigkeit). Fehlmengen-Kante an jedem Bedarfsknoten, Kosten Strafe $\pi$ je Einheit statt harter
@@ -272,8 +274,8 @@ Kapazitätsgrenze - das Min-Cost-Flow-Problem ist damit immer lösbar.
 **Heuristik(k).** Löse bei jeder Periode $t$ denselben Min-Cost-Flow, aber nur über die Knoten mit Zeitindex in $[t, \min(t+k, T-1)]$; führe nur die bei $t$ abgehenden Kanten aus, wiederhole für
 $t+1$. Für $k = T-1$ ab $t=0$ reproduziert das exakt den einmaligen globalen Solve (geprüft, siehe `tests/test_rolling.py`).
 
-**Löser.** Sukzessive kürzeste (erweiternde) Wege via Dijkstra mit Potentialen (Johnson-Technik): das Ausgangsnetz hat nur nichtnegative Kosten, die Potentiale starten bei 0 und bleiben danach
-nichtnegativ, Dijkstra bleibt also korrekt anwendbar. Eine SPFA/Warteschlangen-Bellman-Ford-Variante entartet auf dieser Kantenstruktur (viele negative Residualkanten nach Augmentierungen) schon bei
+**Löser.** Sukzessive kürzeste (erweiternde) Wege via Dijkstra mit Potentialen (Johnson-Technik): das Ausgangsnetz hat nur nichtnegative Kosten, die Potentiale starten bei 0, danach bleiben die reduzierten
+Kosten nichtnegativ, Dijkstra bleibt also korrekt anwendbar. Eine SPFA/Warteschlangen-Bellman-Ford-Variante entartet auf dieser Kantenstruktur (viele negative Residualkanten nach Augmentierungen) schon bei
 kleinen Instanzen zu unbrauchbarer Laufzeit.
 
 **Faustregel.** $k^\ast = \min(T-1, \max(0, \mathrm{round}(1{,}6 \cdot \overline{\mathrm{lead}})))$ mit der mittleren Vorlaufzeit $\overline{\mathrm{lead}}$ über alle geordneten Hafenpaare.

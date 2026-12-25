@@ -30,6 +30,13 @@ def test_monotonicity_more_lookahead_never_hurts(seed):
         assert b <= a + 1e-6
 
 
+def test_more_lookahead_can_cost_more():
+    """Gegenbeispiel der README (in der App einstellbar): mehr Vorschau ist nicht in jeder Instanz billiger."""
+    inst = SC.make_instance(5, 7, 272, sigma=4, speed=30)
+    costs = [run_rolling_horizon(inst, k, HOLD_COST, RATE, 650).total for k in range(inst["T"])]
+    assert [round(costs[4]), round(costs[5]), round(costs[6])] == [10234, 10257, 10234]
+
+
 def test_hand_instance_matches_check_py_reference():
     inst = dict(p=2, T=3, coords=[(0, 0), (22, 0)], dist=[[0, 22], [22, 0]], lead=[[0, 1], [1, 0]], b=[[5, 0, 0], [0, -5, 0]])
     assert run_global_exact(inst, HOLD_COST, RATE, PENALTY) == pytest.approx(110.0)

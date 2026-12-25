@@ -205,3 +205,12 @@ def test_run_outcomes_keys_and_ks_are_well_ordered():
     assert by_key[C.MODE_FULL].k == inst["T"] - 1
     assert by_key[C.MODE_FULL].result.total <= by_key[C.MODE_CONFIGURED].result.total + 1e-6
     assert by_key[C.MODE_CONFIGURED].result.total <= by_key[C.MODE_REACTIVE].result.total + 1e-6
+
+
+def test_needed_lookahead_by_horizon():
+    """App und README: kleinste Vorschau mit unter 5 % Aufschlag im Standardfall (40 Instanzen) bei T = 6 bis 14 - zwischen 3 und 6, nicht gleichmäßig steigend."""
+    needed = []
+    for periods in range(6, 15):
+        res = E.sample(E.Params(5, periods, 22, 3, 200, 4), C.POPULATION_INSTANCES)
+        needed.append(next(k for k in range(periods) if E.mean_markup(res, k) < 5))
+    assert needed == [3, 3, 4, 4, 5, 6, 5, 4, 6]
